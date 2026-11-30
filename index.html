@@ -987,24 +987,6 @@
       }
 
       /* ========================================================
-         SCREEN 3: CALM BLANK STANDBY SCREEN (ZERO INSTRUCTIONS)
-         ======================================================== */
-      #standby-screen {
-        position: fixed;
-        inset: 0;
-        z-index: 120;
-        background: #06080a;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.55s ease;
-      }
-
-      #standby-screen.active {
-        opacity: 1;
-        pointer-events: auto;
-      }
-
-      /* ========================================================
          RESPONSIVE BREAKPOINTS (TABLET & ANDROID/MOBILE)
          ======================================================== */
       @media (max-width: 1024px) {
@@ -1235,18 +1217,15 @@
       <div id="breach-banner-sub">ROOT SHELL ESCALATION ACTIVE</div>
     </div>
 
-    <!-- Calm Blank Standby Screen (Activated by Hidden 5-Tap Escape) -->
-    <div id="standby-screen" aria-hidden="true"></div>
-
     <script>
       (function () {
         'use strict';
 
         /* ============================================================
-           1. APPLICATION STATE & HIDDEN 5-TAP ESCAPE MECHANISM
+           1. APPLICATION STATE
            ============================================================ */
         const STATE = {
-          mode: 'ENTRY', // 'ENTRY' | 'ACTIVE' | 'STANDBY'
+          mode: 'ENTRY', // 'ENTRY' | 'ACTIVE'
           chaosLevel: 1,
           startTime: 0,
           packetCount: 482,
@@ -1259,20 +1238,13 @@
           timers: [],
           rafMatrix: null,
           rafRadar: null,
-          lastTapTime: 0,
-          escapeTaps: [],
-          standbyEnteredAt: 0,
-          standbyTaps: [],
           bannerTimer: null,
           glitchTimer: null,
           shakeTimer: null,
           sirenTimer: null,
-          sonarTimer: null,
-          lastInteractionAt: 0
+          sonarTimer: null
         };
 
-        const ESCAPE_TAP_COUNT = 5;
-        const ESCAPE_WINDOW_MS = 2300;
         const MAX_FLOATING_POPUPS = 5;
 
         // DOM References
@@ -1280,7 +1252,6 @@
         const entryScreen = document.getElementById('entry-screen');
         const launchBtn = document.getElementById('launch-btn');
         const terminalShell = document.getElementById('terminal-shell');
-        const standbyScreen = document.getElementById('standby-screen');
         const popupLayer = document.getElementById('popup-layer');
         const glitchFlash = document.getElementById('glitch-flash');
         const breachBanner = document.getElementById('breach-banner');
@@ -1672,20 +1643,6 @@
             const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
             if (fn) {
               const res = fn.call(el);
-              if (res && typeof res.catch === 'function') {
-                res.catch(function () {});
-              }
-            }
-          } catch (e) {}
-        }
-
-        function exitSafeFullscreen() {
-          try {
-            const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
-            if (!fsEl) return;
-            const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-            if (fn) {
-              const res = fn.call(document);
               if (res && typeof res.catch === 'function') {
                 res.catch(function () {});
               }
@@ -2351,22 +2308,8 @@
         }
 
         /* ============================================================
-           12. SIMULATION LIFECYCLE (LAUNCH & SILENT 5-TAP ESCAPE)
+           12. SIMULATION LIFECYCLE
            ============================================================ */
-        function clearAllSimulationTimers() {
-          STATE.timers.forEach((id) => clearInterval(id));
-          STATE.timers = [];
-          clearTimeout(STATE.bannerTimer);
-          clearTimeout(STATE.glitchTimer);
-          clearTimeout(STATE.shakeTimer);
-          clearTimeout(STATE.sirenTimer);
-          clearTimeout(STATE.sonarTimer);
-          if (STATE.rafMatrix) cancelAnimationFrame(STATE.rafMatrix);
-          if (STATE.rafRadar) cancelAnimationFrame(STATE.rafRadar);
-          STATE.rafMatrix = null;
-          STATE.rafRadar = null;
-        }
-
         function scheduleSonarLoop() {
           if (STATE.mode !== 'ACTIVE') return;
           CyberAudio.playSonarTick(STATE.chaosLevel);
@@ -2394,7 +2337,6 @@
           STATE.codeBuffer = '';
           STATE.popupCounter = 0;
           STATE.activePopups = [];
-          STATE.escapeTaps = [];
           popupLayer.innerHTML = '';
           scannerListEl.innerHTML = '';
           alertFeedEl.innerHTML = '';
@@ -2409,7 +2351,6 @@
           nodeIdLabel.textContent = 'NODE 0x' + Math.floor(0x1000 + Math.random() * 0xefff).toString(16).toUpperCase();
 
           // Switch views cleanly
-          standbyScreen.classList.remove('active');
           entryScreen.classList.add('hidden');
           terminalShell.classList.add('active');
           terminalShell.setAttribute('aria-hidden', 'false');
@@ -2482,83 +2423,22 @@
           STATE.sirenTimer = setTimeout(scheduleSirenLoop, 3800);
         }
 
-        function triggerSilentEscape() {
-          STATE.mode = 'STANDBY';
-          STATE.standbyEnteredAt = performance.now();
-          STATE.escapeTaps = [];
-          STATE.standbyTaps = [];
-
-          clearAllSimulationTimers();
-          CyberAudio.stopAll();
-          exitSafeFullscreen();
-
-          // Cleanly reset visual chaos & reveal calm blank standby screen
-          body.classList.remove('stage-cyan', 'stage-amber', 'stage-red', 'red-pulse');
-          breachBanner.classList.remove('show');
-          glitchFlash.classList.remove('active');
-          terminalShell.classList.remove('active', 'shake-light', 'shake-heavy');
-          terminalShell.setAttribute('aria-hidden', 'true');
-          popupLayer.innerHTML = '';
-          STATE.activePopups = [];
-
-          standbyScreen.classList.add('active');
-          standbyScreen.setAttribute('aria-hidden', 'false');
-
-          // Clear canvas quietly after fade
-          setTimeout(() => {
-            if (STATE.mode === 'STANDBY') {
-              matrixCtx.fillStyle = '#06080a';
-              matrixCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-            }
-          }, 560);
-        }
-
-        function resetToEntryScreen() {
-          STATE.mode = 'ENTRY';
-          STATE.standbyTaps = [];
-          STATE.escapeTaps = [];
-          standbyScreen.classList.remove('active');
-          standbyScreen.setAttribute('aria-hidden', 'true');
-          entryScreen.classList.remove('hidden');
-        }
-
         /* ============================================================
-           13. GLOBAL EVENT WIRING (5-TAP ESCAPE + INTERACTION)
+           13. GLOBAL EVENT WIRING
            ============================================================ */
-        // Capture-phase pointerdown guarantees 1 count per tap on mobile & desktop
-        window.addEventListener(
-          'pointerdown',
-          function (e) {
-            if (e.isPrimary === false) return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // Cleanly suspend/resume audio if user switches apps or leaves via browser/device navigation
+        document.addEventListener('visibilitychange', function () {
+          if (!CyberAudio.ctx) return;
+          if (document.hidden) {
+            CyberAudio.ctx.suspend().catch(function () {});
+          } else if (STATE.mode === 'ACTIVE') {
+            CyberAudio.ctx.resume().catch(function () {});
+          }
+        });
 
-            const now = performance.now();
-            // Debounce hardware bounce
-            if (now - STATE.lastTapTime < 45) return;
-            STATE.lastTapTime = now;
-
-            if (STATE.mode === 'ACTIVE') {
-              STATE.escapeTaps.push(now);
-              STATE.escapeTaps = STATE.escapeTaps.filter((t) => now - t <= ESCAPE_WINDOW_MS);
-
-              if (STATE.escapeTaps.length >= ESCAPE_TAP_COUNT) {
-                e.stopPropagation();
-                e.preventDefault();
-                triggerSilentEscape();
-                return;
-              }
-            } else if (STATE.mode === 'STANDBY') {
-              // Ignore residual taps right after escaping; silent 5-tap re-arms entry button
-              if (now - STATE.standbyEnteredAt < 1400) return;
-              STATE.standbyTaps.push(now);
-              STATE.standbyTaps = STATE.standbyTaps.filter((t) => now - t <= ESCAPE_WINDOW_MS);
-              if (STATE.standbyTaps.length >= ESCAPE_TAP_COUNT) {
-                resetToEntryScreen();
-              }
-            }
-          },
-          { capture: true }
-        );
+        window.addEventListener('pagehide', function () {
+          CyberAudio.stopAll();
+        });
 
         // Initial Cyberpunk Trigger Button
         launchBtn.addEventListener('click', function (e) {
