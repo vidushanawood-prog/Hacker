@@ -1,0 +1,6 @@
+{
+  "name": "Cyber Terminal",
+  "description": "An intense, multi-stage Hollywood-style cyber terminal visual prank simulator with Matrix rain, live port scanners, brute-force decryption panels, fake close loops, and synthesized Web Audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2634 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Cyber Terminal</title>
+    <meta name="description" content="An intense, multi-stage Hollywood-style cyber terminal visual prank simulator with Matrix rain, live port scanners, brute-force decryption panels, fake close loops, and synthesized Web Audio." />
+    <meta property="og:title" content="Cyber Terminal" />
+    <meta property="og:description" content="An intense, multi-stage Hollywood-style cyber terminal visual prank simulator with Matrix rain, live port scanners, brute-force decryption panels, fake close loops, and synthesized Web Audio." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg-void: #030608;
+        --bg-panel: rgba(5, 11, 16, 0.84);
+        --bg-panel-solid: #060d13;
+        --accent: #00ff7b;
+        --accent-dim: rgba(0, 255, 123, 0.22);
+        --accent-glow: rgba(0, 255, 123, 0.45);
+        --accent-2: #00e5ff;
+        --warn: #ffb000;
+        --danger: #ff1e42;
+        --danger-dim: rgba(255, 30, 66, 0.22);
+        --text-main: #d8ffe9;
+        --text-muted: #5f947c;
+        --border-color: rgba(0, 255, 123, 0.34);
+        --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+      }
+
+      /* Dynamic escalation theme palettes */
+      body.stage-cyan {
+        --accent: #00f0ff;
+        --accent-dim: rgba(0, 240, 255, 0.2);
+        --accent-glow: rgba(0, 240, 255, 0.48);
+        --accent-2: #39ff14;
+        --text-main: #dcfaff;
+        --text-muted: #5a94a8;
+        --border-color: rgba(0, 240, 255, 0.38);
+      }
+
+      body.stage-amber {
+        --accent: #ffaa00;
+        --accent-dim: rgba(255, 170, 0, 0.22);
+        --accent-glow: rgba(255, 170, 0, 0.5);
+        --accent-2: #ff4d00;
+        --text-main: #fff1d6;
+        --text-muted: #a67c46;
+        --border-color: rgba(255, 170, 0, 0.42);
+      }
+
+      body.stage-red {
+        --accent: #ff1e42;
+        --accent-dim: rgba(255, 30, 66, 0.24);
+        --accent-glow: rgba(255, 30, 66, 0.58);
+        --accent-2: #ff8800;
+        --text-main: #ffe3e8;
+        --text-muted: #a85b6a;
+        --border-color: rgba(255, 30, 66, 0.52);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background-color: var(--bg-void);
+        color: var(--text-main);
+        font-family: var(--font-mono);
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Background Matrix Canvas */
+      #matrix-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        display: block;
+        pointer-events: none;
+      }
+
+      /* Subtle CRT Scanline + Vignette Overlay */
+      .crt-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        pointer-events: none;
+        background:
+          linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%),
+          radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.72) 100%);
+        background-size: 100% 4px, 100% 100%;
+        opacity: 0.75;
+      }
+
+      /* Perimeter Alert Pulse Overlay */
+      #alert-vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        pointer-events: none;
+        opacity: 0;
+        box-shadow: inset 0 0 90px rgba(255, 20, 60, 0.75), inset 0 0 24px rgba(255, 20, 60, 0.9);
+        transition: opacity 0.2s ease;
+      }
+
+      body.red-pulse #alert-vignette {
+        animation: redVignettePulse 0.9s ease-in-out infinite;
+      }
+
+      @keyframes redVignettePulse {
+        0%, 100% { opacity: 0.18; }
+        50% { opacity: 0.82; }
+      }
+
+      /* Glitch Flash Layer */
+      #glitch-flash {
+        position: fixed;
+        inset: 0;
+        z-index: 95;
+        pointer-events: none;
+        opacity: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(255, 30, 66, 0.25) 0px,
+          rgba(0, 255, 180, 0.22) 2px,
+          transparent 4px,
+          rgba(255, 255, 255, 0.14) 6px
+        );
+        mix-blend-mode: screen;
+      }
+
+      #glitch-flash.active {
+        animation: glitchBurst 0.34s steps(4, end);
+      }
+
+      @keyframes glitchBurst {
+        0% { opacity: 0.95; transform: translate3d(-8px, 3px, 0) scaleY(1.02); }
+        25% { opacity: 0.7; transform: translate3d(10px, -4px, 0) skewX(6deg); }
+        50% { opacity: 0.9; transform: translate3d(-6px, 2px, 0) skewX(-5deg); }
+        75% { opacity: 0.45; transform: translate3d(4px, -2px, 0); }
+        100% { opacity: 0; transform: translate3d(0, 0, 0); }
+      }
+
+      /* Shake Animation */
+      .shake-light {
+        animation: shakeLight 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      }
+
+      .shake-heavy {
+        animation: shakeHeavy 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      }
+
+      @keyframes shakeLight {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        20% { transform: translate3d(-5px, 2px, 0); }
+        40% { transform: translate3d(5px, -3px, 0); }
+        60% { transform: translate3d(-4px, 1px, 0); }
+        80% { transform: translate3d(3px, -1px, 0); }
+      }
+
+      @keyframes shakeHeavy {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        15% { transform: translate3d(-11px, 5px, 0) skewX(-1.5deg); }
+        30% { transform: translate3d(11px, -6px, 0) skewX(1.5deg); }
+        45% { transform: translate3d(-8px, 4px, 0); }
+        60% { transform: translate3d(8px, -4px, 0); }
+        75% { transform: translate3d(-4px, 2px, 0); }
+      }
+
+      /* ========================================================
+         SCREEN 1: INITIAL ENTRY TRIGGER SCREEN (NO INSTRUCTIONS)
+         ======================================================== */
+      #entry-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, #081319 0%, #030608 68%, #010203 100%);
+        transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #entry-screen.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(1.06);
+      }
+
+      .entry-grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 255, 123, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 255, 123, 0.04) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.9) 0%, transparent 72%);
+        -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.9) 0%, transparent 72%);
+        pointer-events: none;
+      }
+
+      .trigger-wrap {
+        position: relative;
+        width: 224px;
+        height: 224px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .trigger-rings {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .ring-outer {
+        transform-origin: center;
+        animation: spinSlow 22s linear infinite;
+      }
+
+      .ring-inner {
+        transform-origin: center;
+        animation: spinReverse 14s linear infinite;
+      }
+
+      @keyframes spinSlow {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes spinReverse {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
+
+      #launch-btn {
+        position: relative;
+        z-index: 2;
+        width: 146px;
+        height: 146px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(0, 255, 123, 0.72);
+        background: radial-gradient(circle at 35% 30%, rgba(0, 255, 123, 0.16), rgba(4, 15, 20, 0.96) 72%);
+        color: #00ff7b;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-indent: 0.22em;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow:
+          0 0 28px rgba(0, 255, 123, 0.22),
+          inset 0 0 24px rgba(0, 255, 123, 0.14);
+        transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        outline: none;
+      }
+
+      #launch-btn:hover {
+        transform: scale(1.05);
+        border-color: #00ff7b;
+        box-shadow:
+          0 0 42px rgba(0, 255, 123, 0.45),
+          inset 0 0 32px rgba(0, 255, 123, 0.26);
+      }
+
+      #launch-btn:active {
+        transform: scale(0.95);
+      }
+
+      #launch-btn:focus-visible {
+        box-shadow: 0 0 0 3px rgba(0, 255, 123, 0.55), 0 0 42px rgba(0, 255, 123, 0.45);
+      }
+
+      #launch-btn svg {
+        width: 30px;
+        height: 30px;
+        stroke: #00ff7b;
+        filter: drop-shadow(0 0 8px rgba(0, 255, 123, 0.75));
+      }
+
+      /* ========================================================
+         SCREEN 2: MAIN CYBER TERMINAL WORKSPACE
+         ======================================================== */
+      #terminal-shell {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        padding: 10px;
+        gap: 8px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+      }
+
+      #terminal-shell.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Top Command Bar */
+      .hud-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 12px;
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        box-shadow: 0 0 18px rgba(0, 0, 0, 0.55), inset 0 0 12px var(--accent-dim);
+        flex-shrink: 0;
+        min-height: 44px;
+      }
+
+      .hud-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hud-metrics {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .hud-metrics strong {
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .hud-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      /* Tactical Cyber Buttons */
+      .cyber-btn {
+        appearance: none;
+        border: 1px solid var(--border-color);
+        background: rgba(0, 0, 0, 0.58);
+        color: var(--accent);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        padding: 8px 12px;
+        min-height: 36px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+      }
+
+      .cyber-btn:hover {
+        background: var(--accent);
+        color: #030608;
+        border-color: var(--accent);
+      }
+
+      .cyber-btn:active {
+        transform: scale(0.96);
+      }
+
+      .cyber-btn.danger {
+        border-color: rgba(255, 30, 66, 0.65);
+        color: #ff4765;
+        background: rgba(48, 4, 14, 0.72);
+      }
+
+      .cyber-btn.danger:hover {
+        background: var(--danger);
+        color: #ffffff;
+        border-color: var(--danger);
+      }
+
+      /* Main Multi-Panel Grid */
+      .hud-grid {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1.35fr 1fr 0.95fr;
+        grid-template-rows: 1fr 0.82fr;
+        gap: 8px;
+      }
+
+      .panel {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+      }
+
+      .panel::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        opacity: 0.75;
+        pointer-events: none;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.45);
+        flex-shrink: 0;
+      }
+
+      .panel-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .panel-meta {
+        font-size: 10px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .panel-close-fake {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: transparent;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+
+      .panel-close-fake:hover {
+        background: var(--danger);
+        color: #fff;
+        border-color: var(--danger);
+      }
+
+      .panel-body {
+        flex: 1;
+        min-height: 0;
+        padding: 10px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      /* Panel Grid Placements */
+      #panel-code {
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+      }
+
+      #panel-radar {
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+      }
+
+      #panel-scanner {
+        grid-column: 2 / 3;
+        grid-row: 2 / 3;
+      }
+
+      #panel-decrypt {
+        grid-column: 3 / 4;
+        grid-row: 1 / 2;
+      }
+
+      #panel-alerts {
+        grid-column: 3 / 4;
+        grid-row: 2 / 3;
+      }
+
+      /* Panel 1: Auto-Typing Kernel Code Stream */
+      #code-stream-box {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-main);
+        white-space: pre-wrap;
+        word-break: break-word;
+        cursor: text;
+        position: relative;
+      }
+
+      .cursor-block {
+        display: inline-block;
+        width: 8px;
+        height: 13px;
+        background: var(--accent);
+        vertical-align: -2px;
+        margin-left: 2px;
+        animation: blinkCursor 0.65s steps(2, start) infinite;
+      }
+
+      @keyframes blinkCursor {
+        to { visibility: hidden; }
+      }
+
+      .code-action-strip {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+        overflow-x: auto;
+      }
+
+      .code-action-strip .cyber-btn {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 6px;
+        font-size: 10px;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+
+      /* Panel 2: Radar & Signal Canvas */
+      #radar-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: crosshair;
+      }
+
+      /* Panel 3: Port / Node Scanner */
+      .scanner-list {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow: hidden;
+      }
+
+      .scan-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 6px;
+        font-size: 11px;
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        cursor: pointer;
+        transition: background 0.12s ease, border-color 0.12s ease;
+        flex-shrink: 0;
+      }
+
+      .scan-row:hover {
+        background: var(--accent-dim);
+        border-color: var(--accent);
+      }
+
+      .scan-ip {
+        color: var(--text-main);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .scan-port {
+        color: var(--text-muted);
+      }
+
+      .scan-state {
+        font-weight: 700;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+      }
+
+      .scan-state.open { color: #00ff7b; }
+      .scan-state.breached { color: #ff385c; }
+      .scan-state.intercept { color: #ffb000; }
+      .scan-state.tunnel { color: #00e5ff; }
+
+      /* Panel 4: Decryption / Brute Force Bars */
+      .decrypt-list {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        overflow: hidden;
+      }
+
+      .decrypt-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px 8px;
+        background: rgba(0, 0, 0, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+
+      .decrypt-item:hover {
+        border-color: var(--accent);
+        background: var(--accent-dim);
+      }
+
+      .decrypt-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 10px;
+      }
+
+      .decrypt-label {
+        color: var(--text-main);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .decrypt-pct {
+        color: var(--accent);
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .decrypt-track {
+        height: 7px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .decrypt-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent-2), var(--accent));
+        box-shadow: 0 0 10px var(--accent-glow);
+        transition: width 0.14s linear;
+      }
+
+      .decrypt-hex {
+        font-size: 10px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        letter-spacing: 0.08em;
+      }
+
+      /* Panel 5: Alert Cards & Hex Matrix */
+      .alert-feed {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow: hidden;
+      }
+
+      .alert-card {
+        padding: 7px 9px;
+        background: rgba(255, 30, 66, 0.09);
+        border: 1px solid rgba(255, 30, 66, 0.38);
+        cursor: pointer;
+        transition: background 0.14s ease, transform 0.12s ease;
+        flex-shrink: 0;
+      }
+
+      .alert-card.warn {
+        background: rgba(255, 176, 0, 0.09);
+        border-color: rgba(255, 176, 0, 0.42);
+      }
+
+      .alert-card.info {
+        background: rgba(0, 229, 255, 0.08);
+        border-color: rgba(0, 229, 255, 0.38);
+      }
+
+      .alert-card:hover {
+        transform: translateX(2px);
+        background: rgba(255, 30, 66, 0.2);
+      }
+
+      .alert-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        color: #ff4765;
+        margin-bottom: 3px;
+      }
+
+      .alert-card.warn .alert-card-head { color: #ffbe33; }
+      .alert-card.info .alert-card-head { color: #33eeff; }
+
+      .alert-card-body {
+        font-size: 10px;
+        line-height: 1.35;
+        color: var(--text-main);
+        opacity: 0.9;
+      }
+
+      /* ========================================================
+         FLOATING ESCALATION WINDOWS & FAKE CLOSE POPUPS
+         ======================================================== */
+      #popup-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .floating-win {
+        position: absolute;
+        width: min(370px, calc(100vw - 24px));
+        background: rgba(7, 11, 16, 0.95);
+        border: 1.5px solid var(--danger);
+        box-shadow:
+          0 16px 44px rgba(0, 0, 0, 0.85),
+          0 0 24px rgba(255, 30, 66, 0.32),
+          inset 0 0 18px rgba(255, 30, 66, 0.12);
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .floating-win.theme-cyan {
+        border-color: #00e5ff;
+        box-shadow:
+          0 16px 44px rgba(0, 0, 0, 0.85),
+          0 0 24px rgba(0, 229, 255, 0.28),
+          inset 0 0 18px rgba(0, 229, 255, 0.1);
+      }
+
+      .floating-win.theme-amber {
+        border-color: #ffaa00;
+        box-shadow:
+          0 16px 44px rgba(0, 0, 0, 0.85),
+          0 0 24px rgba(255, 170, 0, 0.3),
+          inset 0 0 18px rgba(255, 170, 0, 0.1);
+      }
+
+      .floating-win.theme-green {
+        border-color: #00ff7b;
+        box-shadow:
+          0 16px 44px rgba(0, 0, 0, 0.85),
+          0 0 24px rgba(0, 255, 123, 0.28),
+          inset 0 0 18px rgba(0, 255, 123, 0.1);
+      }
+
+      @keyframes popIn {
+        0% { opacity: 0; transform: scale(0.88) translate3d(0, 12px, 0); }
+        100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+      }
+
+      .win-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        background: rgba(255, 30, 66, 0.2);
+        border-bottom: 1px solid rgba(255, 30, 66, 0.45);
+      }
+
+      .floating-win.theme-cyan .win-bar {
+        background: rgba(0, 229, 255, 0.16);
+        border-bottom-color: rgba(0, 229, 255, 0.4);
+      }
+
+      .floating-win.theme-amber .win-bar {
+        background: rgba(255, 170, 0, 0.18);
+        border-bottom-color: rgba(255, 170, 0, 0.45);
+      }
+
+      .floating-win.theme-green .win-bar {
+        background: rgba(0, 255, 123, 0.16);
+        border-bottom-color: rgba(0, 255, 123, 0.42);
+      }
+
+      .win-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        color: #ff5975;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .floating-win.theme-cyan .win-title { color: #33eeff; }
+      .floating-win.theme-amber .win-title { color: #ffc13b; }
+      .floating-win.theme-green .win-title { color: #00ff7b; }
+
+      .win-x-btn {
+        appearance: none;
+        width: 28px;
+        height: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .win-x-btn:hover {
+        background: var(--danger);
+        border-color: var(--danger);
+      }
+
+      .win-content {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .win-headline {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #ffffff;
+      }
+
+      .win-detail {
+        font-size: 11px;
+        line-height: 1.48;
+        color: #c2d6cf;
+        white-space: pre-wrap;
+      }
+
+      .win-progress-wrap {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+
+      .win-progress-bar {
+        height: 100%;
+        width: 100%;
+        background: var(--danger);
+        transform-origin: left center;
+        animation: indeterminateBar 1.4s ease-in-out infinite;
+      }
+
+      .floating-win.theme-cyan .win-progress-bar { background: #00e5ff; }
+      .floating-win.theme-amber .win-progress-bar { background: #ffaa00; }
+      .floating-win.theme-green .win-progress-bar { background: #00ff7b; }
+
+      @keyframes indeterminateBar {
+        0% { transform: translateX(-100%) scaleX(0.35); }
+        50% { transform: translateX(20%) scaleX(0.65); }
+        100% { transform: translateX(100%) scaleX(0.4); }
+      }
+
+      .win-actions {
+        display: flex;
+        gap: 8px;
+        padding-top: 4px;
+      }
+
+      .win-actions .cyber-btn {
+        flex: 1;
+        min-height: 40px;
+        font-size: 11px;
+      }
+
+      /* Full-Width Breach Banner Stamp */
+      #breach-banner {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) scale(0.92);
+        z-index: 38;
+        padding: 16px 28px;
+        background: rgba(12, 2, 6, 0.94);
+        border: 2px solid var(--danger);
+        box-shadow: 0 0 48px rgba(255, 30, 66, 0.6), inset 0 0 24px rgba(255, 30, 66, 0.25);
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s ease, transform 0.16s ease;
+        max-width: calc(100vw - 24px);
+      }
+
+      #breach-banner.show {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      #breach-banner.grant {
+        border-color: #00ff7b;
+        background: rgba(2, 14, 8, 0.94);
+        box-shadow: 0 0 48px rgba(0, 255, 123, 0.55), inset 0 0 24px rgba(0, 255, 123, 0.22);
+      }
+
+      #breach-banner-title {
+        font-size: clamp(18px, 4vw, 30px);
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        color: #ff2a4d;
+        white-space: nowrap;
+      }
+
+      #breach-banner.grant #breach-banner-title {
+        color: #00ff7b;
+      }
+
+      #breach-banner-sub {
+        margin-top: 6px;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        color: #e4f2ed;
+        opacity: 0.88;
+      }
+
+      /* ========================================================
+         SCREEN 3: CALM BLANK STANDBY SCREEN (ZERO INSTRUCTIONS)
+         ======================================================== */
+      #standby-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        background: #06080a;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.55s ease;
+      }
+
+      #standby-screen.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* ========================================================
+         RESPONSIVE BREAKPOINTS (TABLET & ANDROID/MOBILE)
+         ======================================================== */
+      @media (max-width: 1024px) {
+        .hud-grid {
+          grid-template-columns: 1.15fr 1fr;
+          grid-template-rows: 1fr 0.85fr 0.72fr;
+        }
+        #panel-code {
+          grid-column: 1 / 2;
+          grid-row: 1 / 3;
+        }
+        #panel-radar {
+          grid-column: 2 / 3;
+          grid-row: 1 / 2;
+        }
+        #panel-decrypt {
+          grid-column: 2 / 3;
+          grid-row: 2 / 3;
+        }
+        #panel-scanner {
+          grid-column: 1 / 2;
+          grid-row: 3 / 4;
+        }
+        #panel-alerts {
+          grid-column: 2 / 3;
+          grid-row: 3 / 4;
+        }
+      }
+
+      @media (max-width: 680px) {
+        #terminal-shell {
+          padding: 6px;
+          gap: 6px;
+        }
+
+        .hud-topbar {
+          padding: 6px 8px;
+          min-height: 42px;
+        }
+
+        .hud-metrics {
+          gap: 8px;
+          font-size: 10px;
+        }
+
+        .hide-sm {
+          display: none !important;
+        }
+
+        .hud-grid {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1.15fr 0.85fr 0.75fr;
+          gap: 6px;
+        }
+
+        #panel-code {
+          grid-column: 1 / 2;
+          grid-row: 1 / 2;
+        }
+
+        #panel-decrypt {
+          grid-column: 1 / 2;
+          grid-row: 2 / 3;
+        }
+
+        #panel-scanner {
+          grid-column: 1 / 2;
+          grid-row: 3 / 4;
+        }
+
+        #panel-radar,
+        #panel-alerts {
+          display: none;
+        }
+
+        #code-stream-box {
+          font-size: 11px;
+          line-height: 1.42;
+        }
+
+        .cyber-btn {
+          min-height: 40px;
+          padding: 8px 10px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ring-outer,
+        .ring-inner,
+        .shake-light,
+        .shake-heavy,
+        #glitch-flash.active,
+        body.red-pulse #alert-vignette {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Full-screen Matrix Digital Rain Canvas -->
+    <canvas id="matrix-canvas" aria-hidden="true"></canvas>
+
+    <!-- Atmospheric Overlays -->
+    <div id="alert-vignette" aria-hidden="true"></div>
+    <div class="crt-overlay" aria-hidden="true"></div>
+    <div id="glitch-flash" aria-hidden="true"></div>
+
+    <!-- Stage 0: Initial Entry Screen (Single Trigger, Zero Explanations) -->
+    <section id="entry-screen" aria-label="Entry">
+      <div class="entry-grid-bg" aria-hidden="true"></div>
+      <div class="trigger-wrap">
+        <svg class="trigger-rings" viewBox="0 0 224 224" fill="none" aria-hidden="true">
+          <circle class="ring-outer" cx="112" cy="112" r="106" stroke="rgba(0,255,123,0.38)" stroke-width="1.2" stroke-dasharray="18 10 4 10" />
+          <circle class="ring-inner" cx="112" cy="112" r="90" stroke="rgba(0,229,255,0.42)" stroke-width="1" stroke-dasharray="42 16 8 16" />
+          <circle cx="112" cy="112" r="78" stroke="rgba(0,255,123,0.18)" stroke-width="1" />
+        </svg>
+        <button id="launch-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v8" />
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+          </svg>
+          <span>INITIATE</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Stage 1+: Main Multi-Panel Cyber Terminal -->
+    <main id="terminal-shell" aria-hidden="true">
+      <header class="hud-topbar">
+        <div class="hud-brand">
+          <span id="node-id-label">NODE 0x7F4A</span>
+        </div>
+        <div class="hud-metrics">
+          <span>LVL <strong id="hud-level">01</strong></span>
+          <span class="hide-sm">PKT <strong id="hud-packets">00482</strong></span>
+          <span id="hud-clock">00:00.00</span>
+        </div>
+        <div class="hud-actions">
+          <button class="cyber-btn danger fake-exit-btn" type="button" data-fake-action="TERMINATE">EXIT</button>
+        </div>
+      </header>
+
+      <div class="hud-grid">
+        <!-- Panel 1: Auto-Typing Exploit Code Stream -->
+        <section class="panel" id="panel-code">
+          <div class="panel-header">
+            <span class="panel-title">KERNEL STREAM // RING-0</span>
+            <div class="panel-meta">
+              <span id="code-rate-meta">14.2 KB/S</span>
+              <button class="panel-close-fake fake-exit-btn" type="button" data-fake-action="CLOSE" aria-label="Close">×</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="code-stream-box"><span id="code-text"></span><span class="cursor-block"></span></div>
+            <div class="code-action-strip">
+              <button class="cyber-btn escalate-btn" type="button" data-prompt="INJECT">INJECT</button>
+              <button class="cyber-btn escalate-btn" type="button" data-prompt="BYPASS">BYPASS</button>
+              <button class="cyber-btn escalate-btn" type="button" data-prompt="DUMP">MEM DUMP</button>
+              <button class="cyber-btn danger fake-exit-btn" type="button" data-fake-action="ABORT">ABORT</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Live Signal Radar & Waveform Canvas -->
+        <section class="panel" id="panel-radar">
+          <div class="panel-header">
+            <span class="panel-title">SIGNAL TOPOLOGY</span>
+            <div class="panel-meta">
+              <span id="radar-freq-meta">2.48 GHZ</span>
+              <button class="panel-close-fake fake-exit-btn" type="button" data-fake-action="CLOSE" aria-label="Close">×</button>
+            </div>
+          </div>
+          <div class="panel-body" style="padding: 4px;">
+            <canvas id="radar-canvas"></canvas>
+          </div>
+        </section>
+
+        <!-- Panel 3: Live Port / Node Scanner -->
+        <section class="panel" id="panel-scanner">
+          <div class="panel-header">
+            <span class="panel-title">PORT / NODE SCANNER</span>
+            <div class="panel-meta">
+              <span id="scan-count-meta">000 NODES</span>
+              <button class="panel-close-fake fake-exit-btn" type="button" data-fake-action="CLOSE" aria-label="Close">×</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="scanner-list" id="scanner-list"></div>
+          </div>
+        </section>
+
+        <!-- Panel 4: Decryption / Brute-Force Matrix -->
+        <section class="panel" id="panel-decrypt">
+          <div class="panel-header">
+            <span class="panel-title">CIPHER BRUTE-FORCE</span>
+            <div class="panel-meta">
+              <span id="cipher-speed-meta">842 MH/S</span>
+              <button class="panel-close-fake fake-exit-btn" type="button" data-fake-action="CANCEL" aria-label="Close">×</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="decrypt-list" id="decrypt-list"></div>
+          </div>
+        </section>
+
+        <!-- Panel 5: Live Intrusion Alert Feed -->
+        <section class="panel" id="panel-alerts">
+          <div class="panel-header">
+            <span class="panel-title">SECURITY ALERTS</span>
+            <div class="panel-meta">
+              <span id="alert-count-meta">ACTIVE</span>
+              <button class="panel-close-fake fake-exit-btn" type="button" data-fake-action="CLOSE" aria-label="Close">×</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="alert-feed" id="alert-feed"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Floating Popups / Fake Close Loop Windows -->
+    <div id="popup-layer" aria-live="off"></div>
+
+    <!-- Dramatic Center Flash Banner -->
+    <div id="breach-banner" aria-hidden="true">
+      <div id="breach-banner-title">ACCESS GRANTED</div>
+      <div id="breach-banner-sub">ROOT SHELL ESCALATION ACTIVE</div>
+    </div>
+
+    <!-- Calm Blank Standby Screen (Activated by Hidden 5-Tap Escape) -->
+    <div id="standby-screen" aria-hidden="true"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* ============================================================
+           1. APPLICATION STATE & HIDDEN 5-TAP ESCAPE MECHANISM
+           ============================================================ */
+        const STATE = {
+          mode: 'ENTRY', // 'ENTRY' | 'ACTIVE' | 'STANDBY'
+          chaosLevel: 1,
+          startTime: 0,
+          packetCount: 482,
+          nodeCount: 14,
+          codeIndex: 0,
+          codeBuffer: '',
+          maxCodeChars: 2400,
+          popupCounter: 0,
+          activePopups: [],
+          timers: [],
+          rafMatrix: null,
+          rafRadar: null,
+          lastTapTime: 0,
+          escapeTaps: [],
+          standbyEnteredAt: 0,
+          standbyTaps: [],
+          bannerTimer: null,
+          glitchTimer: null,
+          shakeTimer: null,
+          sirenTimer: null,
+          sonarTimer: null,
+          lastInteractionAt: 0
+        };
+
+        const ESCAPE_TAP_COUNT = 5;
+        const ESCAPE_WINDOW_MS = 2300;
+        const MAX_FLOATING_POPUPS = 5;
+
+        // DOM References
+        const body = document.body;
+        const entryScreen = document.getElementById('entry-screen');
+        const launchBtn = document.getElementById('launch-btn');
+        const terminalShell = document.getElementById('terminal-shell');
+        const standbyScreen = document.getElementById('standby-screen');
+        const popupLayer = document.getElementById('popup-layer');
+        const glitchFlash = document.getElementById('glitch-flash');
+        const breachBanner = document.getElementById('breach-banner');
+        const breachBannerTitle = document.getElementById('breach-banner-title');
+        const breachBannerSub = document.getElementById('breach-banner-sub');
+
+        const hudLevel = document.getElementById('hud-level');
+        const hudPackets = document.getElementById('hud-packets');
+        const hudClock = document.getElementById('hud-clock');
+        const nodeIdLabel = document.getElementById('node-id-label');
+        const codeRateMeta = document.getElementById('code-rate-meta');
+        const radarFreqMeta = document.getElementById('radar-freq-meta');
+        const scanCountMeta = document.getElementById('scan-count-meta');
+        const cipherSpeedMeta = document.getElementById('cipher-speed-meta');
+        const alertCountMeta = document.getElementById('alert-count-meta');
+
+        const codeStreamBox = document.getElementById('code-stream-box');
+        const codeTextEl = document.getElementById('code-text');
+        const scannerListEl = document.getElementById('scanner-list');
+        const decryptListEl = document.getElementById('decrypt-list');
+        const alertFeedEl = document.getElementById('alert-feed');
+
+        const matrixCanvas = document.getElementById('matrix-canvas');
+        const matrixCtx = matrixCanvas.getContext('2d');
+        const radarCanvas = document.getElementById('radar-canvas');
+        const radarCtx = radarCanvas.getContext('2d');
+
+        /* ============================================================
+           2. WEB AUDIO API SYNTHESIZER (ZERO EXTERNAL FILES)
+           ============================================================ */
+        const CyberAudio = {
+          ctx: null,
+          masterGain: null,
+          compressor: null,
+          droneNodes: [],
+          noiseBuffer: null,
+          muted: false,
+
+          unlock() {
+            try {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return;
+              if (!this.ctx || this.ctx.state === 'closed') {
+                this.ctx = new AudioCtx();
+                this.compressor = this.ctx.createDynamicsCompressor();
+                this.compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
+                this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+                this.compressor.ratio.setValueAtTime(8, this.ctx.currentTime);
+                this.compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
+                this.compressor.release.setValueAtTime(0.15, this.ctx.currentTime);
+
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.setValueAtTime(0.42, this.ctx.currentTime);
+
+                this.masterGain.connect(this.compressor);
+                this.compressor.connect(this.ctx.destination);
+                this.noiseBuffer = this._createNoiseBuffer();
+              }
+              if (this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(function () {});
+              }
+              this.muted = false;
+              const now = this.ctx.currentTime;
+              this.masterGain.gain.cancelScheduledValues(now);
+              this.masterGain.gain.setValueAtTime(0.42, now);
+            } catch (e) {
+              // Fail silently if audio is blocked
+            }
+          },
+
+          _createNoiseBuffer() {
+            const sampleRate = this.ctx.sampleRate;
+            const length = Math.floor(sampleRate * 0.4);
+            const buffer = this.ctx.createBuffer(1, length, sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            return buffer;
+          },
+
+          playBootSequence() {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+
+            // Rising sci-fi turbine sweep
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(42, now);
+            osc.frequency.exponentialRampToValueAtTime(128, now + 1.15);
+
+            filter.type = 'lowpass';
+            filter.Q.setValueAtTime(6, now);
+            filter.frequency.setValueAtTime(110, now);
+            filter.frequency.exponentialRampToValueAtTime(1600, now + 1.1);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.28, now + 0.25);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 1.5);
+
+            // Digital uplink harmonic triad
+            const freqs = [440, 660, 880, 1320];
+            freqs.forEach((f, idx) => {
+              const t = now + 0.18 + idx * 0.08;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(f, t);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+              o.connect(g);
+              g.connect(this.masterGain);
+              o.start(t);
+              o.stop(t + 0.24);
+            });
+
+            this.startAmbientDrone();
+          },
+
+          startAmbientDrone() {
+            if (!this.ctx || this.muted || this.droneNodes.length > 0) return;
+            const now = this.ctx.currentTime;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(48, now);
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(48.8, now);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(150, now);
+            filter.Q.setValueAtTime(4, now);
+
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(0.45, now);
+            lfoGain.gain.setValueAtTime(55, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.13, now + 1.2);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(filter.frequency);
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+
+            osc1.start(now);
+            osc2.start(now);
+            lfo.start(now);
+
+            this.droneNodes = [osc1, osc2, lfo, filter, gain];
+          },
+
+          updateDroneIntensity(level) {
+            if (!this.ctx || this.muted || this.droneNodes.length < 5) return;
+            const now = this.ctx.currentTime;
+            const lfo = this.droneNodes[2];
+            const filter = this.droneNodes[3];
+            const targetCutoff = Math.min(480, 140 + level * 42);
+            const targetRate = Math.min(4.8, 0.45 + level * 0.42);
+            filter.frequency.setTargetAtTime(targetCutoff, now, 0.25);
+            lfo.frequency.setTargetAtTime(targetRate, now, 0.25);
+          },
+
+          playKeyClick(intense) {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            // Short noise click
+            if (this.noiseBuffer) {
+              const src = this.ctx.createBufferSource();
+              src.buffer = this.noiseBuffer;
+              const bp = this.ctx.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(2200 + Math.random() * 1600, now);
+              bp.Q.setValueAtTime(2.5, now);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(intense ? 0.14 : 0.08, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+              src.connect(bp);
+              bp.connect(g);
+              g.connect(this.masterGain);
+              src.start(now);
+              src.stop(now + 0.022);
+            }
+            // Crisp tonal ping
+            const osc = this.ctx.createOscillator();
+            const og = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime((intense ? 1180 : 860) + Math.random() * 480, now);
+            og.gain.setValueAtTime(intense ? 0.055 : 0.032, now);
+            og.gain.exponentialRampToValueAtTime(0.0008, now + 0.025);
+            osc.connect(og);
+            og.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.028);
+          },
+
+          playSonarTick(level) {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            const baseFreq = level >= 5 ? 1680 : 1240;
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, now + 0.14);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.075, now + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.18);
+          },
+
+          playDataChirp() {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const steps = 3;
+            for (let i = 0; i < steps; i++) {
+              const t = now + i * 0.032;
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(600 + Math.floor(Math.random() * 10) * 140, t);
+              g.gain.setValueAtTime(0.06, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+              osc.connect(g);
+              g.connect(this.masterGain);
+              osc.start(t);
+              osc.stop(t + 0.03);
+            }
+          },
+
+          playSirenPulse(highThreat) {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const mod = this.ctx.createOscillator();
+            const modGain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            const fLow = highThreat ? 520 : 440;
+            const fHigh = highThreat ? 980 : 760;
+            osc.frequency.setValueAtTime(fLow, now);
+            osc.frequency.linearRampToValueAtTime(fHigh, now + 0.24);
+            osc.frequency.linearRampToValueAtTime(fLow, now + 0.5);
+
+            mod.type = 'sine';
+            mod.frequency.setValueAtTime(highThreat ? 24 : 14, now);
+            modGain.gain.setValueAtTime(18, now);
+
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(920, now);
+            filter.Q.setValueAtTime(2.2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(highThreat ? 0.2 : 0.14, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+
+            mod.connect(modGain);
+            modGain.connect(osc.frequency);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+
+            osc.start(now);
+            mod.start(now);
+            osc.stop(now + 0.56);
+            mod.stop(now + 0.56);
+          },
+
+          playFakeCloseGlitch() {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+
+            // Aggressive downward error buzz
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(210, now);
+            osc.frequency.exponentialRampToValueAtTime(58, now + 0.28);
+            g.gain.setValueAtTime(0.24, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.32);
+
+            // Sharp dual alert beep
+            [0, 0.11].forEach((offset) => {
+              const o2 = this.ctx.createOscillator();
+              const g2 = this.ctx.createGain();
+              o2.type = 'square';
+              o2.frequency.setValueAtTime(offset === 0 ? 880 : 620, now + offset);
+              g2.gain.setValueAtTime(0.14, now + offset);
+              g2.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+              o2.connect(g2);
+              g2.connect(this.masterGain);
+              o2.start(now + offset);
+              o2.stop(now + offset + 0.1);
+            });
+
+            // Static burst
+            if (this.noiseBuffer) {
+              const src = this.ctx.createBufferSource();
+              src.buffer = this.noiseBuffer;
+              const hp = this.ctx.createBiquadFilter();
+              hp.type = 'highpass';
+              hp.frequency.setValueAtTime(1400, now);
+              const ng = this.ctx.createGain();
+              ng.gain.setValueAtTime(0.18, now);
+              ng.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+              src.connect(hp);
+              hp.connect(ng);
+              ng.connect(this.masterGain);
+              src.start(now);
+              src.stop(now + 0.18);
+            }
+          },
+
+          playEscalationDrop() {
+            if (!this.ctx || this.muted) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(135, now);
+            osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+            g.gain.setValueAtTime(0.32, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.5);
+          },
+
+          stopAll() {
+            this.muted = true;
+            try {
+              if (this.ctx && this.masterGain) {
+                const now = this.ctx.currentTime;
+                this.masterGain.gain.cancelScheduledValues(now);
+                this.masterGain.gain.setTargetAtTime(0.0001, now, 0.015);
+              }
+              this.droneNodes.forEach((n) => {
+                try {
+                  if (typeof n.stop === 'function') n.stop();
+                  if (typeof n.disconnect === 'function') n.disconnect();
+                } catch (e) {}
+              });
+              this.droneNodes = [];
+              if (this.ctx && this.ctx.state !== 'closed') {
+                const ctxRef = this.ctx;
+                setTimeout(() => {
+                  try { ctxRef.close(); } catch (e) {}
+                }, 60);
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+              }
+            } catch (e) {}
+          }
+        };
+
+        /* ============================================================
+           3. FULLSCREEN HELPERS (SAFE FALLBACK)
+           ============================================================ */
+        function requestSafeFullscreen() {
+          try {
+            const el = document.documentElement;
+            const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (fn) {
+              const res = fn.call(el);
+              if (res && typeof res.catch === 'function') {
+                res.catch(function () {});
+              }
+            }
+          } catch (e) {}
+        }
+
+        function exitSafeFullscreen() {
+          try {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+            if (!fsEl) return;
+            const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (fn) {
+              const res = fn.call(document);
+              if (res && typeof res.catch === 'function') {
+                res.catch(function () {});
+              }
+            }
+          } catch (e) {}
+        }
+
+        /* ============================================================
+           4. MATRIX DIGITAL RAIN CANVAS ENGINE
+           ============================================================ */
+        const MATRIX_CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF$#@%&*+=<>';
+        const MONO_FONT_FAMILY = "'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace";
+        let cachedAccent = '#00ff7b';
+        let cachedAccent2 = '#00e5ff';
+        let matrixFontDecl = '700 15px ' + MONO_FONT_FAMILY;
+        let matrixDrops = [];
+        let matrixCols = 0;
+        let matrixFontSize = 15;
+        let matrixLastFrame = 0;
+
+        function resizeMatrix() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          matrixCanvas.width = Math.floor(w * dpr);
+          matrixCanvas.height = Math.floor(h * dpr);
+          matrixCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          matrixFontSize = w < 640 ? 13 : 15;
+          matrixFontDecl = '700 ' + matrixFontSize + 'px ' + MONO_FONT_FAMILY;
+          matrixCols = Math.ceil(w / matrixFontSize);
+          const prev = matrixDrops;
+          matrixDrops = new Array(matrixCols);
+          for (let i = 0; i < matrixCols; i++) {
+            matrixDrops[i] = prev[i] !== undefined ? prev[i] : Math.random() * -45;
+          }
+          matrixCtx.fillStyle = '#030608';
+          matrixCtx.fillRect(0, 0, w, h);
+        }
+
+        function getMatrixColor() {
+          if (STATE.chaosLevel >= 5) return { lead: '#ffd6de', tail: '#ff1e42' };
+          if (STATE.chaosLevel >= 4) return { lead: '#fff0cc', tail: '#ffaa00' };
+          if (STATE.chaosLevel >= 3) return { lead: '#dcffff', tail: '#00f0ff' };
+          return { lead: '#d6ffea', tail: '#00ff7b' };
+        }
+
+        function renderMatrix(ts) {
+          if (STATE.mode !== 'ACTIVE') return;
+          STATE.rafMatrix = requestAnimationFrame(renderMatrix);
+
+          // Speed increases with chaos level while keeping frame pacing smooth
+          const minInterval = Math.max(20, 52 - STATE.chaosLevel * 5);
+          if (ts - matrixLastFrame < minInterval) return;
+          matrixLastFrame = ts;
+
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const palette = getMatrixColor();
+
+          matrixCtx.fillStyle = STATE.chaosLevel >= 5 ? 'rgba(6, 2, 4, 0.14)' : 'rgba(3, 6, 8, 0.12)';
+          matrixCtx.fillRect(0, 0, w, h);
+
+          matrixCtx.font = matrixFontDecl;
+          const speedBoost = 1 + Math.min(1.8, (STATE.chaosLevel - 1) * 0.24);
+
+          for (let i = 0; i < matrixCols; i++) {
+            const y = matrixDrops[i] * matrixFontSize;
+            const ch = MATRIX_CHARS.charAt((Math.random() * MATRIX_CHARS.length) | 0);
+            const x = i * matrixFontSize;
+
+            // Bright leading glyph
+            if (Math.random() > 0.86) {
+              matrixCtx.fillStyle = palette.lead;
+            } else {
+              matrixCtx.fillStyle = palette.tail;
+            }
+            matrixCtx.fillText(ch, x, y);
+
+            if (y > h && Math.random() > 0.965 - Math.min(0.03, STATE.chaosLevel * 0.004)) {
+              matrixDrops[i] = 0;
+            }
+            matrixDrops[i] += speedBoost * (0.65 + Math.random() * 0.65);
+          }
+        }
+
+        /* ============================================================
+           5. SIGNAL TOPOLOGY RADAR & WAVEFORM CANVAS
+           ============================================================ */
+        let radarAngle = 0;
+        let radarBlips = [];
+        let wavePhase = 0;
+
+        function initRadarBlips() {
+          radarBlips = [];
+          for (let i = 0; i < 9; i++) {
+            radarBlips.push({
+              a: Math.random() * Math.PI * 2,
+              r: 0.22 + Math.random() * 0.68,
+              life: Math.random()
+            });
+          }
+        }
+
+        function resizeRadar() {
+          if (!radarCanvas || radarCanvas.offsetWidth === 0) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          radarCanvas.width = Math.floor(radarCanvas.offsetWidth * dpr);
+          radarCanvas.height = Math.floor(radarCanvas.offsetHeight * dpr);
+          radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function renderRadar() {
+          if (STATE.mode !== 'ACTIVE') return;
+          STATE.rafRadar = requestAnimationFrame(renderRadar);
+          const w = radarCanvas.offsetWidth;
+          const h = radarCanvas.offsetHeight;
+          if (w < 20 || h < 20) return;
+
+          const accent = cachedAccent;
+          const accent2 = cachedAccent2;
+
+          radarCtx.clearRect(0, 0, w, h);
+
+          // Split area: Radar circle on top/left, Waveform strip on bottom
+          const waveH = Math.min(44, h * 0.26);
+          const radarAreaH = h - waveH - 6;
+          const cx = w * 0.5;
+          const cy = radarAreaH * 0.5;
+          const radius = Math.max(24, Math.min(w, radarAreaH) * 0.44);
+
+          // Grid rings
+          radarCtx.strokeStyle = 'rgba(255,255,255,0.1)';
+          radarCtx.lineWidth = 1;
+          [0.33, 0.66, 1].forEach((f) => {
+            radarCtx.beginPath();
+            radarCtx.arc(cx, cy, radius * f, 0, Math.PI * 2);
+            radarCtx.stroke();
+          });
+
+          // Crosshair
+          radarCtx.beginPath();
+          radarCtx.moveTo(cx - radius, cy);
+          radarCtx.lineTo(cx + radius, cy);
+          radarCtx.moveTo(cx, cy - radius);
+          radarCtx.lineTo(cx, cy + radius);
+          radarCtx.stroke();
+
+          // Sweep sector
+          const sweepSpeed = 0.03 + Math.min(0.09, STATE.chaosLevel * 0.011);
+          radarAngle = (radarAngle + sweepSpeed) % (Math.PI * 2);
+
+          radarCtx.save();
+          radarCtx.translate(cx, cy);
+          radarCtx.beginPath();
+          radarCtx.moveTo(0, 0);
+          radarCtx.arc(0, 0, radius, radarAngle - 0.55, radarAngle);
+          radarCtx.closePath();
+          radarCtx.fillStyle = STATE.chaosLevel >= 5 ? 'rgba(255,30,66,0.22)' : 'rgba(0,255,123,0.18)';
+          radarCtx.fill();
+
+          radarCtx.beginPath();
+          radarCtx.moveTo(0, 0);
+          radarCtx.lineTo(Math.cos(radarAngle) * radius, Math.sin(radarAngle) * radius);
+          radarCtx.strokeStyle = accent;
+          radarCtx.lineWidth = 1.6;
+          radarCtx.stroke();
+          radarCtx.restore();
+
+          // Blips & network arcs
+          for (let i = 0; i < radarBlips.length; i++) {
+            const b = radarBlips[i];
+            const diff = Math.abs(((radarAngle - b.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+            if (diff > Math.PI - 0.14) b.life = 1;
+            b.life = Math.max(0.15, b.life - 0.012);
+
+            const bx = cx + Math.cos(b.a) * radius * b.r;
+            const by = cy + Math.sin(b.a) * radius * b.r;
+
+            radarCtx.fillStyle = i % 3 === 0 ? accent2 : accent;
+            radarCtx.globalAlpha = b.life;
+            radarCtx.beginPath();
+            radarCtx.arc(bx, by, 2.5 + b.life * 1.8, 0, Math.PI * 2);
+            radarCtx.fill();
+
+            if (b.life > 0.6 && i > 0) {
+              const prev = radarBlips[i - 1];
+              const px = cx + Math.cos(prev.a) * radius * prev.r;
+              const py = cy + Math.sin(prev.a) * radius * prev.r;
+              radarCtx.strokeStyle = accent;
+              radarCtx.globalAlpha = b.life * 0.35;
+              radarCtx.beginPath();
+              radarCtx.moveTo(bx, by);
+              radarCtx.lineTo(px, py);
+              radarCtx.stroke();
+            }
+          }
+          radarCtx.globalAlpha = 1;
+
+          // Live oscillating signal waveform at bottom
+          const wy = h - waveH * 0.5;
+          wavePhase += 0.14 + STATE.chaosLevel * 0.04;
+          radarCtx.strokeStyle = accent;
+          radarCtx.lineWidth = 1.4;
+          radarCtx.beginPath();
+          const amp = (waveH * 0.36) * Math.min(1.25, 0.55 + STATE.chaosLevel * 0.12);
+          for (let x = 6; x < w - 6; x += 3) {
+            const t = (x / w) * Math.PI * (6 + STATE.chaosLevel);
+            const y = wy + Math.sin(t + wavePhase) * amp * Math.cos(t * 0.4 - wavePhase * 0.6) + (Math.random() - 0.5) * (STATE.chaosLevel >= 4 ? 5 : 1.5);
+            if (x === 6) radarCtx.moveTo(x, y);
+            else radarCtx.lineTo(x, y);
+          }
+          radarCtx.stroke();
+        }
+
+        /* ============================================================
+           6. AUTO-TYPING HOLLYWOOD EXPLOIT CODE STREAM
+           ============================================================ */
+        const EXPLOIT_CORPUS = [
+          '#!/usr/bin/env sys-override --ring0 --stealth\n',
+          '[0x00F4A1] MOUNTING VIRTUAL KERNEL BRIDGE... OK\n',
+          'struct kernel_gate { uint64_t cr3_base; uint32_t vector; void *hook; };\n',
+          'static inline void inject_shadow_table(uintptr_t addr, size_t len) {\n',
+          '    volatile uint64_t *pte = (uint64_t *)(addr & ~0xFFFULL);\n',
+          '    *pte = (*pte | 0x0000000000000007ULL) ^ 0x8000000000000000ULL;\n',
+          '    __asm__ __volatile__("invlpg (%0)" :: "r"(addr) : "memory");\n',
+          '}\n',
+          '>> TLS_1.3 HANDSHAKE SPOOFED :: CIPHER=CHACHA20_POLY1305_SHA256\n',
+          '>> ESCALATING TOKEN: uid=0(root) gid=0(wheel) euid=0(kernel)\n',
+          'for (int hop = 0; hop < 12; hop++) {\n',
+          '    relay_chain[hop].enc_key = derive_ephemeral_seed(0x9E3779B97F4A7C15ULL);\n',
+          '    route_packet(relay_chain[hop].socket_fd, PAYLOAD_FRAME_SYNC);\n',
+          '}\n',
+          '[WARN] COUNTER-TRACE DETECTED ON SUBNET 172.16.84.0/24 -> SCRAMBLING MAC\n',
+          'DECRYPTING VAULT SECTOR 0x884B... [BLOCKS: 4096 / ENTROPY: 7.998]\n',
+          '0x7FF8A010: 48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 F4 11\n',
+          '0x7FF8A020: 90 90 90 CC E9 4A 00 00 00 48 31 C0 48 FF C0 0F 05\n',
+          '>> BYPASSING HYPERVISOR INTEGRITY GUARD... [OK]\n',
+          '>> MIRRORING ENCRYPTED ARCHIVE STREAM -> NODE_PROXY_DELTA_9\n',
+          'async function sweep_gateways(subnetMask) {\n',
+          '    const vectors = await probe_ephemeral_ports(subnetMask, [22, 443, 8443, 9001]);\n',
+          '    return vectors.filter(v => v.signature !== 0xDEAD).map(elevate_session);\n',
+          '}\n',
+          '[CRITICAL] FIREWALL LAYER-7 ACTIVE INTERCEPT -> DEPLOYING POLYMORPHIC WRAPPER\n',
+          '>> ZERO-DAY PAYLOAD INJECTION CONFIRMED :: CHECKSUM 0xA9F2C01E\n'
+        ].join('');
+
+        function pushCodeChars(count, withSound) {
+          let chunk = '';
+          for (let i = 0; i < count; i++) {
+            chunk += EXPLOIT_CORPUS.charAt(STATE.codeIndex);
+            STATE.codeIndex = (STATE.codeIndex + 1) % EXPLOIT_CORPUS.length;
+          }
+          STATE.codeBuffer += chunk;
+          if (STATE.codeBuffer.length > STATE.maxCodeChars) {
+            STATE.codeBuffer = STATE.codeBuffer.slice(STATE.codeBuffer.length - STATE.maxCodeChars);
+          }
+          codeTextEl.textContent = STATE.codeBuffer;
+          codeStreamBox.scrollTop = codeStreamBox.scrollHeight;
+          if (withSound) CyberAudio.playKeyClick(STATE.chaosLevel >= 4);
+        }
+
+        /* ============================================================
+           7. LIVE PORT / NODE SCANNER ENGINE
+           ============================================================ */
+        const SCAN_PROTOCOLS = ['SSH-2.0', 'TLS-1.3', 'KERNEL-RPC', 'QUIC-V2', 'BGP-PEER', 'KUBE-API', 'VAULT-HSM', 'SAT-LINK'];
+        const SCAN_STATES = [
+          { label: 'OPEN', cls: 'open' },
+          { label: 'BREACHED', cls: 'breached' },
+          { label: 'INTERCEPT', cls: 'intercept' },
+          { label: 'TUNNEL', cls: 'tunnel' }
+        ];
+
+        function randomIp() {
+          const prefixes = ['10.', '172.16.', '192.168.', '45.88.', '104.21.', '185.199.'];
+          const p = prefixes[(Math.random() * prefixes.length) | 0];
+          const parts = p.split('.').filter(Boolean);
+          while (parts.length < 4) parts.push(((Math.random() * 253) | 0) + 1);
+          return parts.join('.');
+        }
+
+        function addScannerRow() {
+          STATE.nodeCount++;
+          const ports = [22, 53, 80, 443, 1433, 3306, 5432, 6379, 8080, 8443, 9001, 27017];
+          const port = ports[(Math.random() * ports.length) | 0];
+          const proto = SCAN_PROTOCOLS[(Math.random() * SCAN_PROTOCOLS.length) | 0];
+          const stIdx = STATE.chaosLevel >= 4 && Math.random() > 0.45 ? 1 : (Math.random() * SCAN_STATES.length) | 0;
+          const st = SCAN_STATES[stIdx];
+
+          const row = document.createElement('div');
+          row.className = 'scan-row';
+          row.innerHTML =
+            '<span class="scan-ip">' + randomIp() + ':' + port + '</span>' +
+            '<span class="scan-port">' + proto + '</span>' +
+            '<span class="scan-state ' + st.cls + '">' + st.label + '</span>';
+
+          row.addEventListener('click', function () {
+            if (STATE.mode !== 'ACTIVE') return;
+            escalateChaos('NODE BREACH');
+            pushCodeChars(32, true);
+          });
+
+          scannerListEl.prepend(row);
+          const maxRows = window.innerWidth <= 680 ? 6 : 12;
+          while (scannerListEl.children.length > maxRows) {
+            scannerListEl.lastElementChild.remove();
+          }
+          scanCountMeta.textContent = String(STATE.nodeCount).padStart(3, '0') + ' NODES';
+        }
+
+        /* ============================================================
+           8. DECRYPTION / BRUTE-FORCE PROGRESS BARS
+           ============================================================ */
+        const CIPHER_POOL = [
+          'AES-256 MASTER KEY',
+          'RSA-4096 ROOT CERT',
+          'RING-0 KERNEL HASH',
+          'QUANTUM VAULT L2',
+          'SATELLITE UPLINK KEY',
+          'BIOMETRIC TOKEN SEED',
+          'BLACKBOX ARCHIVE L4',
+          'MAINFRAME AUTH TABLE',
+          'ECC-521 SIGNING CORE'
+        ];
+
+        let decryptBars = [];
+
+        function randomHexChunk(len) {
+          const h = '0123456789ABCDEF';
+          let out = '';
+          for (let i = 0; i < len; i++) {
+            out += h[(Math.random() * 16) | 0] + h[(Math.random() * 16) | 0];
+            if (i < len - 1) out += ' ';
+          }
+          return out;
+        }
+
+        function initDecryptBars() {
+          decryptListEl.innerHTML = '';
+          decryptBars = [];
+          const count = window.innerWidth <= 680 ? 3 : 4;
+          for (let i = 0; i < count; i++) {
+            const label = CIPHER_POOL[i % CIPHER_POOL.length];
+            const el = document.createElement('div');
+            el.className = 'decrypt-item';
+            el.innerHTML =
+              '<div class="decrypt-top">' +
+                '<span class="decrypt-label"></span>' +
+                '<span class="decrypt-pct">00%</span>' +
+              '</div>' +
+              '<div class="decrypt-track"><div class="decrypt-fill"></div></div>' +
+              '<div class="decrypt-hex"></div>';
+
+            const item = {
+              el: el,
+              labelEl: el.querySelector('.decrypt-label'),
+              pctEl: el.querySelector('.decrypt-pct'),
+              fillEl: el.querySelector('.decrypt-fill'),
+              hexEl: el.querySelector('.decrypt-hex'),
+              label: label,
+              pct: Math.floor(Math.random() * 48) + 8,
+              speed: 0.7 + Math.random() * 1.4
+            };
+            item.labelEl.textContent = label;
+            item.hexEl.textContent = randomHexChunk(8);
+
+            el.addEventListener('click', function () {
+              if (STATE.mode !== 'ACTIVE') return;
+              item.pct = Math.min(99, item.pct + 24);
+              item.hexEl.textContent = randomHexChunk(8);
+              CyberAudio.playDataChirp();
+              escalateChaos('CIPHER SURGE');
+            });
+
+            decryptListEl.appendChild(el);
+            decryptBars.push(item);
+          }
+        }
+
+        function tickDecryptBars() {
+          const mult = 1 + (STATE.chaosLevel - 1) * 0.32;
+          decryptBars.forEach((b) => {
+            b.pct += b.speed * mult * (0.6 + Math.random() * 0.9);
+            b.hexEl.textContent = randomHexChunk(8);
+            if (b.pct >= 100) {
+              b.pct = 0;
+              const nextName = CIPHER_POOL[(Math.random() * CIPHER_POOL.length) | 0] + ' // L' + (STATE.chaosLevel + 1);
+              b.label = nextName;
+              b.labelEl.textContent = nextName;
+              CyberAudio.playDataChirp();
+              showBreachBanner(true, 'DECRYPTION COMPLETE', nextName + ' UNLOCKED');
+              addAlertCard('info', 'CIPHER CRACKED', nextName + ' EXPOSED -> ESCALATING');
+            }
+            const shown = Math.min(99.9, b.pct).toFixed(1) + '%';
+            b.pctEl.textContent = shown;
+            b.fillEl.style.width = Math.min(100, b.pct) + '%';
+          });
+          const rate = Math.floor(840 * mult + Math.random() * 180);
+          cipherSpeedMeta.textContent = rate + ' MH/S';
+        }
+
+        /* ============================================================
+           9. SYSTEM ALERT CARDS
+           ============================================================ */
+        const ALERT_TEMPLATES = [
+          { type: 'danger', title: 'INTRUSION TRACE', body: 'REMOTE TRACE HOP #3 LOCKING ORIGIN' },
+          { type: 'warn', title: 'FIREWALL BREACH', body: 'LAYER-7 PACKET FILTER BYPASSED' },
+          { type: 'danger', title: 'KERNEL OVERRIDE', body: 'RING-0 MEMORY PROTECTION DISABLED' },
+          { type: 'info', title: 'PROXY CASCADE', body: '12 ENCRYPTED TUNNELS ACTIVE' },
+          { type: 'warn', title: 'MEMORY DUMP', body: '0x7FFF8400 SEGMENT EXTRACTING' },
+          { type: 'danger', title: 'AUTH LOCKOUT', body: 'ADMINISTRATOR OVERRIDE REJECTED' }
+        ];
+
+        function addAlertCard(forcedType, forcedTitle, forcedBody) {
+          const tpl = ALERT_TEMPLATES[(Math.random() * ALERT_TEMPLATES.length) | 0];
+          const type = forcedType || tpl.type;
+          const title = forcedTitle || tpl.title;
+          const detail = forcedBody || tpl.body;
+
+          const card = document.createElement('div');
+          card.className = 'alert-card ' + (type === 'danger' ? '' : type);
+          const stamp = new Date().toTimeString().slice(0, 8);
+          card.innerHTML =
+            '<div class="alert-card-head"><span>' + title + '</span><span>' + stamp + '</span></div>' +
+            '<div class="alert-card-body">' + detail + '</div>';
+
+          card.addEventListener('click', function () {
+            if (STATE.mode !== 'ACTIVE') return;
+            escalateChaos('ALERT OVERRIDE');
+            spawnChaosPopup('alert');
+          });
+
+          alertFeedEl.prepend(card);
+          while (alertFeedEl.children.length > 5) {
+            alertFeedEl.lastElementChild.remove();
+          }
+          alertCountMeta.textContent = 'LVL ' + String(STATE.chaosLevel).padStart(2, '0');
+        }
+
+        /* ============================================================
+           10. FAKE CLOSE / EXIT LOOP & ESCALATING POPUP WINDOWS
+           ============================================================ */
+        const POPUP_SCENARIOS = [
+          {
+            theme: 'danger',
+            title: 'CRITICAL SECURITY ALERT',
+            headline: 'UNAUTHORIZED ROOT SHELL ACTIVE',
+            detail: 'SYSTEM LOCKDOWN ENGAGED ON PORT 443.\nTERMINATION REQUESTS BLOCKED BY KERNEL.',
+            btnA: 'ABORT',
+            btnB: 'CLOSE'
+          },
+          {
+            theme: 'amber',
+            title: 'FIREWALL COUNTERMEASURE',
+            headline: 'REVERSE TRACE IN PROGRESS',
+            detail: 'PACKET ORIGIN TRIANGULATION AT 84%.\nROUTING TABLE MODIFICATION DETECTED.',
+            btnA: 'CANCEL',
+            btnB: 'EXIT'
+          },
+          {
+            theme: 'cyan',
+            title: 'SUB-TERMINAL // DAEMON',
+            headline: 'LIVE MEMORY EXTRACTION',
+            detail: 'DUMPING 0x004F9A10 -> REMOTE NODE.\nENCRYPTION HANDSHAKE FORCED.',
+            btnA: 'STOP PROCESS',
+            btnB: 'CLOSE'
+          },
+          {
+            theme: 'danger',
+            title: 'OVERRIDE FAILURE 0x000F4',
+            headline: 'EXIT COMMAND INTERCEPTED',
+            detail: 'MANUAL TERMINATION DENIED BY HOST.\nESCALATING PRIVILEGE RING TO LEVEL 0.',
+            btnA: 'FORCE EXIT',
+            btnB: 'CANCEL'
+          },
+          {
+            theme: 'green',
+            title: 'DECRYPTION DAEMON // ACTIVE',
+            headline: 'BRUTE-FORCE CLUSTER SYNCED',
+            detail: '4,096 THREADS RUNNING AT FULL LOAD.\nKEYSPACE COLLISION IMMINENT.',
+            btnA: 'DISMISS',
+            btnB: 'ABORT'
+          },
+          {
+            theme: 'danger',
+            title: 'KERNEL PANIC // RING-0',
+            headline: 'SYSTEM INTEGRITY COMPROMISED',
+            detail: 'SHADOW VECTOR INJECTED INTO CORE.\nMULTIPLE SUB-PROCESSES SPAWNING.',
+            btnA: 'TERMINATE',
+            btnB: 'CLOSE'
+          }
+        ];
+
+        function triggerVisualGlitch(heavy) {
+          glitchFlash.classList.remove('active');
+          void glitchFlash.offsetWidth;
+          glitchFlash.classList.add('active');
+
+          terminalShell.classList.remove('shake-light', 'shake-heavy');
+          void terminalShell.offsetWidth;
+          terminalShell.classList.add(heavy ? 'shake-heavy' : 'shake-light');
+
+          clearTimeout(STATE.shakeTimer);
+          STATE.shakeTimer = setTimeout(() => {
+            terminalShell.classList.remove('shake-light', 'shake-heavy');
+          }, 450);
+        }
+
+        function showBreachBanner(isGrant, title, sub) {
+          breachBanner.className = isGrant ? 'grant show' : 'show';
+          breachBannerTitle.textContent = title;
+          breachBannerSub.textContent = sub;
+          clearTimeout(STATE.bannerTimer);
+          STATE.bannerTimer = setTimeout(() => {
+            breachBanner.classList.remove('show');
+          }, 1150);
+        }
+
+        function spawnChaosPopup(sourceReason) {
+          if (STATE.mode !== 'ACTIVE') return;
+
+          // Keep DOM lean & smooth on Android Chrome
+          while (STATE.activePopups.length >= MAX_FLOATING_POPUPS) {
+            const oldest = STATE.activePopups.shift();
+            if (oldest && oldest.parentNode) oldest.parentNode.removeChild(oldest);
+          }
+
+          STATE.popupCounter++;
+          const scenario = POPUP_SCENARIOS[(STATE.popupCounter + STATE.chaosLevel) % POPUP_SCENARIOS.length];
+
+          const win = document.createElement('div');
+          const themeClass = scenario.theme === 'danger' ? '' : 'theme-' + scenario.theme;
+          win.className = 'floating-win ' + themeClass;
+
+          const winW = Math.min(370, window.innerWidth - 24);
+          const winH = 215;
+          const maxLeft = Math.max(12, window.innerWidth - winW - 12);
+          const maxTop = Math.max(54, window.innerHeight - winH - 18);
+
+          // Cascading yet bounded positioning
+          const offsetStep = (STATE.popupCounter % 5) * 26;
+          const left = Math.min(maxLeft, Math.max(12, Math.floor(Math.random() * (maxLeft - 12)) + (offsetStep % 40)));
+          const top = Math.min(maxTop, Math.max(54, Math.floor(Math.random() * (maxTop - 54)) + 48));
+
+          win.style.left = left + 'px';
+          win.style.top = top + 'px';
+          win.style.zIndex = String(30 + STATE.popupCounter);
+
+          const pid = 'PID-' + (1000 + ((Math.random() * 8999) | 0));
+          win.innerHTML =
+            '<div class="win-bar">' +
+              '<span class="win-title">' + scenario.title + ' [' + pid + ']</span>' +
+              '<button class="win-x-btn" type="button" aria-label="Close">×</button>' +
+            '</div>' +
+            '<div class="win-content">' +
+              '<div class="win-headline">' + scenario.headline + '</div>' +
+              '<div class="win-detail">' + scenario.detail + '</div>' +
+              '<div class="win-progress-wrap"><div class="win-progress-bar"></div></div>' +
+              '<div class="win-actions">' +
+                '<button class="cyber-btn danger popup-fake-btn" type="button">' + scenario.btnA + '</button>' +
+                '<button class="cyber-btn popup-fake-btn" type="button">' + scenario.btnB + '</button>' +
+              '</div>' +
+            '</div>';
+
+          // Fake Close / Exit Loop Handler inside Popup
+          const handleFakeClose = function (e) {
+            e.stopPropagation();
+            if (STATE.mode !== 'ACTIVE') return;
+            triggerFakeCloseLoop(win, e.currentTarget.textContent || 'CLOSE');
+          };
+
+          win.querySelector('.win-x-btn').addEventListener('click', handleFakeClose);
+          win.querySelectorAll('.popup-fake-btn').forEach((btn) => {
+            btn.addEventListener('click', handleFakeClose);
+          });
+
+          popupLayer.appendChild(win);
+          STATE.activePopups.push(win);
+
+          if (sourceReason === 'fake-close') {
+            CyberAudio.playSirenPulse(STATE.chaosLevel >= 4);
+          } else {
+            CyberAudio.playDataChirp();
+          }
+        }
+
+        function triggerFakeCloseLoop(sourceWin, actionLabel) {
+          CyberAudio.playFakeCloseGlitch();
+          triggerVisualGlitch(true);
+          escalateChaos(actionLabel);
+
+          // Mutate clicked window briefly or recycle it into 1-2 new escalated windows
+          if (sourceWin) {
+            const hl = sourceWin.querySelector('.win-headline');
+            const dt = sourceWin.querySelector('.win-detail');
+            if (hl) hl.textContent = 'DENIED // ' + actionLabel.toUpperCase() + ' BLOCKED';
+            if (dt) dt.textContent = 'COUNTER-INTRUSION PROTOCOL ENGAGED.\nSPAWNING MIRROR PROCESS...';
+          }
+
+          showBreachBanner(false, 'ABORT BLOCKED', 'OVERRIDE LOCKED // ESCALATION LVL ' + String(STATE.chaosLevel).padStart(2, '0'));
+          addAlertCard('danger', actionLabel.toUpperCase() + ' REJECTED', 'HOST PROCESS MULTIPLIED -> LVL ' + STATE.chaosLevel);
+
+          // Spawn immediate replacement/additional alert popup
+          setTimeout(() => {
+            if (STATE.mode !== 'ACTIVE') return;
+            spawnChaosPopup('fake-close');
+            if (STATE.chaosLevel >= 4 && Math.random() > 0.35) {
+              setTimeout(() => {
+                if (STATE.mode === 'ACTIVE') spawnChaosPopup('fake-close');
+              }, 190);
+            }
+          }, 90);
+        }
+
+        /* ============================================================
+           11. ESCALATION ORCHESTRATOR
+           ============================================================ */
+        function applyStageTheme() {
+          body.classList.remove('stage-cyan', 'stage-amber', 'stage-red', 'red-pulse');
+          if (STATE.chaosLevel >= 5) {
+            body.classList.add('stage-red', 'red-pulse');
+            cachedAccent = '#ff1e42';
+            cachedAccent2 = '#ff8800';
+          } else if (STATE.chaosLevel === 4) {
+            body.classList.add('stage-amber');
+            cachedAccent = '#ffaa00';
+            cachedAccent2 = '#ff4d00';
+          } else if (STATE.chaosLevel === 3) {
+            body.classList.add('stage-cyan');
+            cachedAccent = '#00f0ff';
+            cachedAccent2 = '#39ff14';
+          } else {
+            cachedAccent = '#00ff7b';
+            cachedAccent2 = '#00e5ff';
+          }
+
+          hudLevel.textContent = String(STATE.chaosLevel).padStart(2, '0');
+          codeRateMeta.textContent = (14.2 + STATE.chaosLevel * 19.7).toFixed(1) + ' KB/S';
+          radarFreqMeta.textContent = (2.48 + STATE.chaosLevel * 0.63).toFixed(2) + ' GHZ';
+          CyberAudio.updateDroneIntensity(STATE.chaosLevel);
+        }
+
+        function escalateChaos(triggerLabel) {
+          if (STATE.mode !== 'ACTIVE') return;
+          STATE.chaosLevel++;
+          STATE.packetCount += 140 + ((Math.random() * 420) | 0);
+          applyStageTheme();
+          CyberAudio.playEscalationDrop();
+          pushCodeChars(28 + STATE.chaosLevel * 5, false);
+          addScannerRow();
+
+          if (STATE.chaosLevel % 2 === 0) {
+            addAlertCard('danger', triggerLabel || 'ESCALATION', 'THREAT VECTOR ELEVATED TO LVL ' + STATE.chaosLevel);
+          }
+          if (STATE.chaosLevel === 3) {
+            showBreachBanner(true, 'FIREWALL BYPASSED', 'DEEP LAYER ACCESS ESTABLISHED');
+          } else if (STATE.chaosLevel === 5) {
+            showBreachBanner(false, 'RED ALERT OVERRIDE', 'KERNEL LOCKDOWN BREACHED');
+            CyberAudio.playSirenPulse(true);
+          } else if (STATE.chaosLevel > 5 && STATE.chaosLevel % 3 === 0) {
+            showBreachBanner(STATE.chaosLevel % 2 === 0, 'ROOT SHELL ACTIVE', 'RECURSIVE OVERDRIVE // LVL ' + STATE.chaosLevel);
+          }
+        }
+
+        /* ============================================================
+           12. SIMULATION LIFECYCLE (LAUNCH & SILENT 5-TAP ESCAPE)
+           ============================================================ */
+        function clearAllSimulationTimers() {
+          STATE.timers.forEach((id) => clearInterval(id));
+          STATE.timers = [];
+          clearTimeout(STATE.bannerTimer);
+          clearTimeout(STATE.glitchTimer);
+          clearTimeout(STATE.shakeTimer);
+          clearTimeout(STATE.sirenTimer);
+          clearTimeout(STATE.sonarTimer);
+          if (STATE.rafMatrix) cancelAnimationFrame(STATE.rafMatrix);
+          if (STATE.rafRadar) cancelAnimationFrame(STATE.rafRadar);
+          STATE.rafMatrix = null;
+          STATE.rafRadar = null;
+        }
+
+        function scheduleSonarLoop() {
+          if (STATE.mode !== 'ACTIVE') return;
+          CyberAudio.playSonarTick(STATE.chaosLevel);
+          const delay = Math.max(240, 1250 - STATE.chaosLevel * 145);
+          STATE.sonarTimer = setTimeout(scheduleSonarLoop, delay);
+        }
+
+        function scheduleSirenLoop() {
+          if (STATE.mode !== 'ACTIVE') return;
+          if (STATE.chaosLevel >= 3) {
+            CyberAudio.playSirenPulse(STATE.chaosLevel >= 5);
+          }
+          const delay = Math.max(1400, 4600 - STATE.chaosLevel * 420);
+          STATE.sirenTimer = setTimeout(scheduleSirenLoop, delay);
+        }
+
+        function launchSimulation() {
+          if (STATE.mode === 'ACTIVE') return;
+          STATE.mode = 'ACTIVE';
+          STATE.chaosLevel = 1;
+          STATE.startTime = performance.now();
+          STATE.packetCount = 482;
+          STATE.nodeCount = 12;
+          STATE.codeIndex = 0;
+          STATE.codeBuffer = '';
+          STATE.popupCounter = 0;
+          STATE.activePopups = [];
+          STATE.escapeTaps = [];
+          popupLayer.innerHTML = '';
+          scannerListEl.innerHTML = '';
+          alertFeedEl.innerHTML = '';
+          codeTextEl.textContent = '';
+
+          // Fullscreen + Audio Unlock inside user gesture
+          requestSafeFullscreen();
+          CyberAudio.unlock();
+          CyberAudio.playBootSequence();
+
+          // Randomize session node ID
+          nodeIdLabel.textContent = 'NODE 0x' + Math.floor(0x1000 + Math.random() * 0xefff).toString(16).toUpperCase();
+
+          // Switch views cleanly
+          standbyScreen.classList.remove('active');
+          entryScreen.classList.add('hidden');
+          terminalShell.classList.add('active');
+          terminalShell.setAttribute('aria-hidden', 'false');
+
+          applyStageTheme();
+          resizeMatrix();
+          resizeRadar();
+          initRadarBlips();
+          initDecryptBars();
+
+          // Seed initial panels immediately (zero latency)
+          pushCodeChars(260, false);
+          for (let i = 0; i < 6; i++) addScannerRow();
+          addAlertCard('info', 'SESSION INITIALIZED', 'KERNEL TUNNEL ACTIVE // ENCRYPTED');
+          addAlertCard('warn', 'PORT SWEEP ACTIVE', 'SCANNING SUBNET VECTORS');
+
+          // Start visual engines
+          STATE.rafMatrix = requestAnimationFrame(renderMatrix);
+          STATE.rafRadar = requestAnimationFrame(renderRadar);
+
+          // Continuous auto-typing & telemetry loop
+          STATE.timers.push(
+            setInterval(() => {
+              if (STATE.mode !== 'ACTIVE') return;
+              const chars = 2 + Math.min(10, STATE.chaosLevel);
+              pushCodeChars(chars, Math.random() > 0.62);
+              STATE.packetCount += 3 + STATE.chaosLevel * 4;
+              hudPackets.textContent = String(STATE.packetCount).padStart(5, '0');
+
+              const elapsed = (performance.now() - STATE.startTime) / 1000;
+              const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+              const secs = String(Math.floor(elapsed % 60)).padStart(2, '0');
+              const ms = String(Math.floor((elapsed % 1) * 100)).padStart(2, '0');
+              hudClock.textContent = mins + ':' + secs + '.' + ms;
+            }, 95)
+          );
+
+          // Port scanner stream
+          STATE.timers.push(
+            setInterval(() => {
+              if (STATE.mode !== 'ACTIVE') return;
+              addScannerRow();
+            }, 680)
+          );
+
+          // Decryption bars update
+          STATE.timers.push(
+            setInterval(() => {
+              if (STATE.mode !== 'ACTIVE') return;
+              tickDecryptBars();
+            }, 170)
+          );
+
+          // Ambient alert & auto-escalation pulse
+          STATE.timers.push(
+            setInterval(() => {
+              if (STATE.mode !== 'ACTIVE') return;
+              addAlertCard();
+              if (STATE.chaosLevel >= 2 && Math.random() > 0.48) {
+                triggerVisualGlitch(STATE.chaosLevel >= 5);
+              }
+              if (STATE.activePopups.length === 0 && performance.now() - STATE.startTime > 3800) {
+                spawnChaosPopup('auto');
+              }
+            }, 3400)
+          );
+
+          // Scheduled dynamic audio loops
+          STATE.sonarTimer = setTimeout(scheduleSonarLoop, 900);
+          STATE.sirenTimer = setTimeout(scheduleSirenLoop, 3800);
+        }
+
+        function triggerSilentEscape() {
+          STATE.mode = 'STANDBY';
+          STATE.standbyEnteredAt = performance.now();
+          STATE.escapeTaps = [];
+          STATE.standbyTaps = [];
+
+          clearAllSimulationTimers();
+          CyberAudio.stopAll();
+          exitSafeFullscreen();
+
+          // Cleanly reset visual chaos & reveal calm blank standby screen
+          body.classList.remove('stage-cyan', 'stage-amber', 'stage-red', 'red-pulse');
+          breachBanner.classList.remove('show');
+          glitchFlash.classList.remove('active');
+          terminalShell.classList.remove('active', 'shake-light', 'shake-heavy');
+          terminalShell.setAttribute('aria-hidden', 'true');
+          popupLayer.innerHTML = '';
+          STATE.activePopups = [];
+
+          standbyScreen.classList.add('active');
+          standbyScreen.setAttribute('aria-hidden', 'false');
+
+          // Clear canvas quietly after fade
+          setTimeout(() => {
+            if (STATE.mode === 'STANDBY') {
+              matrixCtx.fillStyle = '#06080a';
+              matrixCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+            }
+          }, 560);
+        }
+
+        function resetToEntryScreen() {
+          STATE.mode = 'ENTRY';
+          STATE.standbyTaps = [];
+          STATE.escapeTaps = [];
+          standbyScreen.classList.remove('active');
+          standbyScreen.setAttribute('aria-hidden', 'true');
+          entryScreen.classList.remove('hidden');
+        }
+
+        /* ============================================================
+           13. GLOBAL EVENT WIRING (5-TAP ESCAPE + INTERACTION)
+           ============================================================ */
+        // Capture-phase pointerdown guarantees 1 count per tap on mobile & desktop
+        window.addEventListener(
+          'pointerdown',
+          function (e) {
+            if (e.isPrimary === false) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+            const now = performance.now();
+            // Debounce hardware bounce
+            if (now - STATE.lastTapTime < 45) return;
+            STATE.lastTapTime = now;
+
+            if (STATE.mode === 'ACTIVE') {
+              STATE.escapeTaps.push(now);
+              STATE.escapeTaps = STATE.escapeTaps.filter((t) => now - t <= ESCAPE_WINDOW_MS);
+
+              if (STATE.escapeTaps.length >= ESCAPE_TAP_COUNT) {
+                e.stopPropagation();
+                e.preventDefault();
+                triggerSilentEscape();
+                return;
+              }
+            } else if (STATE.mode === 'STANDBY') {
+              // Ignore residual taps right after escaping; silent 5-tap re-arms entry button
+              if (now - STATE.standbyEnteredAt < 1400) return;
+              STATE.standbyTaps.push(now);
+              STATE.standbyTaps = STATE.standbyTaps.filter((t) => now - t <= ESCAPE_WINDOW_MS);
+              if (STATE.standbyTaps.length >= ESCAPE_TAP_COUNT) {
+                resetToEntryScreen();
+              }
+            }
+          },
+          { capture: true }
+        );
+
+        // Initial Cyberpunk Trigger Button
+        launchBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          launchSimulation();
+        });
+
+        // Fake Close / Exit / Abort buttons in main HUD
+        document.querySelectorAll('.fake-exit-btn').forEach((btn) => {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (STATE.mode !== 'ACTIVE') return;
+            const action = btn.getAttribute('data-fake-action') || 'EXIT';
+            triggerFakeCloseLoop(null, action);
+          });
+        });
+
+        // Interactive Escalation Prompts inside Code Panel
+        document.querySelectorAll('.escalate-btn').forEach((btn) => {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (STATE.mode !== 'ACTIVE') return;
+            const promptType = btn.getAttribute('data-prompt') || 'OVERRIDE';
+            escalateChaos(promptType);
+            triggerVisualGlitch(false);
+            spawnChaosPopup('prompt');
+          });
+        });
+
+        // Tapping Code Terminal bursts auto-typed code & occasionally spawns prompts
+        codeStreamBox.addEventListener('click', function () {
+          if (STATE.mode !== 'ACTIVE') return;
+          pushCodeChars(18 + STATE.chaosLevel * 3, true);
+          if (Math.random() > 0.68) {
+            escalateChaos('KERNEL INJECT');
+            spawnChaosPopup('code');
+          }
+        });
+
+        // Tapping Radar pings and escalates
+        radarCanvas.addEventListener('click', function () {
+          if (STATE.mode !== 'ACTIVE') return;
+          initRadarBlips();
+          CyberAudio.playSonarTick(STATE.chaosLevel + 2);
+          escalateChaos('SIGNAL LOCK');
+          spawnChaosPopup('radar');
+        });
+
+        // Physical keyboard auto-typing burst + escalation
+        window.addEventListener('keydown', function (e) {
+          if (STATE.mode !== 'ACTIVE') return;
+          // Allow browser shortcuts (F5, Ctrl+W, etc.) to behave normally without trapping
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          pushCodeChars(10 + Math.min(14, STATE.chaosLevel * 2), true);
+          if (e.key === 'Enter' || e.key === 'Escape') {
+            escalateChaos(e.key === 'Escape' ? 'ESCAPE BLOCKED' : 'EXEC PAYLOAD');
+            triggerVisualGlitch(e.key === 'Escape');
+            spawnChaosPopup('key');
+          }
+        });
+
+        // Handle resize / orientation change smoothly
+        window.addEventListener('resize', function () {
+          resizeMatrix();
+          resizeRadar();
+        });
+
+        // Initial clean canvas sizing
+        resizeMatrix();
+      })();
+    </script>
+  </body>
+</html>
